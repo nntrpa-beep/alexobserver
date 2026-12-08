@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>AlexObserver</title>
+<meta name="claude:search" content="Дашборд броней посуточных апартаментов: шахматка занятости по квартирам, сводка дня с заездами и выездами, аналитика выручки и загрузки по месяцам и каналам. Светлый интерфейс в духе PMS-системы с вкладками и карточками показателей. Похож на календарь бронирований Beds24.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: деловой PMS-интерфейс, спокойный и плотный, как рабочий инструмент администратора.
+   IDEA: шахматка бронирований — главная доска, вокруг неё сводка дня и аналитика во вкладках.
+   PICTURE: шахматка с бронями-карточками, цветная полоса слева показывает канал.
+   COLOUR: светло-серый фон, белые карточки, синий акцент #2563eb; каналы своими цветами.
+   TYPE/LAYOUT: Inter; шапка с вкладками, строка показателей, ниже выбранная вкладка. */
+:root{color-scheme:light;
+--bg:light-dark(#f4f6f9,#0d1117);--surface:light-dark(#fff,#161b22);--muted:light-dark(#f8fafc,#1c222b);--hover:light-dark(#f1f5f9,#222a35);
+--border:light-dark(#e2e8f0,#2a313c);--border2:light-dark(#cbd5e1,#3a4350);
+--text:light-dark(#0f172a,#e6edf3);--text2:light-dark(#475569,#a8b3c1);--text3:light-dark(#94a3b8,#6e7a89);
+--primary:#2563eb;--primary-soft:light-dark(#eff6ff,#16264a);
+--good:#10b981;--good-soft:light-dark(#ecfdf5,#0f2f25);--good-ink:light-dark(#047857,#5ee0b5);
+--warn-soft:light-dark(#fffbeb,#3a2d0b);--warn-ink:light-dark(#b45309,#f5c26b);
+--bad:#ef4444;--bad-soft:light-dark(#fef2f2,#3b1517);--bad-ink:light-dark(#b91c1c,#ff9a9a);
+--shadow:0 1px 2px rgba(15,23,42,.05);--shadow-lg:0 16px 40px rgba(15,23,42,.18);
+--ch-booking:#0057b8;--ch-airbnb:#ff385c;--ch-direct:#7c3aed;--ch-other:#0ea5e9;--ch-block:#64748b;
+--apt-w:220px;--row-h:60px}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.tab{font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* шапка */
+.top{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;position:sticky;top:0;z-index:40}
+.brand{display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none;border-radius:10px;margin:-4px -8px;padding:4px 8px}
+a.brand:hover{background:var(--hover)}a.brand:hover .bt{color:var(--primary)}
+.logo{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#1e293b,#2563eb);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.bt{font-weight:700;font-size:16px;letter-spacing:-.015em;white-space:nowrap}.bs{font-size:12.5px;color:var(--text2);white-space:nowrap}
+.cnt{background:var(--bad-soft);color:var(--bad-ink);font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px}
+.cnt:empty{display:none}
+.acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--muted);border:1px solid var(--border);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--text2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);flex:none}.dot.snap{background:var(--primary)}.dot.err{background:var(--bad)}
+.busy .dot{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.3}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);background:var(--surface);padding:0 14px;min-height:38px;border-radius:7px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover);border-color:var(--border2)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}.btn.pri:hover{background:#1d4ed8}
+.note{margin:12px 20px 0;padding:10px 14px;border-radius:9px;font-size:13.5px;background:var(--warn-soft);color:var(--warn-ink);border:1px solid color-mix(in srgb,var(--warn-ink) 25%,transparent)}
+.note.err{background:var(--bad-soft);color:var(--bad-ink)}
+
+/* показатели */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 20px 4px}
+.kpis.kpis-under{padding:12px 0 0}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer}
+button.kpi:hover{border-color:var(--primary)}
+.kpi.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary),var(--shadow)}
+.top .grp.off{visibility:hidden}
+.kl{font-size:12.5px;color:var(--text2);font-weight:500;display:flex;justify-content:space-between;gap:4px 8px;align-items:center;flex-wrap:wrap}
+.kv{font-size:22px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ks{font-size:12.5px;color:var(--text3);font-weight:500;letter-spacing:0}
+.kp{font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--muted);color:var(--text2);white-space:nowrap}
+.kp.good{background:var(--good-soft);color:var(--good-ink)}.kp.warn{background:var(--warn-soft);color:var(--warn-ink)}.kp.bad{background:var(--bad-soft);color:var(--bad-ink)}
+
+main{padding:16px 20px 32px}
+.view{display:none}.view.on{display:block}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sel{border:1px solid var(--border);background:var(--surface);border-radius:7px;min-height:38px;padding:0 10px;font-size:14px}
+.dnav{display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--surface);border-radius:7px;overflow:hidden}
+.dnav button{border:0;background:transparent;min-height:38px;padding:0 12px;cursor:pointer;font-weight:500}
+.dnav button:hover{background:var(--hover)}.dnav button:disabled{opacity:.45;cursor:default}
+.dnav .lab{padding:0 12px;font-weight:600;border-left:1px solid var(--border);border-right:1px solid var(--border);min-height:38px;display:flex;align-items:center;white-space:nowrap}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow)}
+.ch{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;font-size:15px;flex-wrap:wrap}
+.ch .ks{font-weight:500}
+.cb{padding:12px 16px}
+
+/* шахматка */
+.tlw{overflow:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
+.tg{position:relative;min-width:max-content}
+.th{display:flex;position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border2)}
+.corner,.apt{position:sticky;left:0;width:var(--apt-w);min-width:var(--apt-w);background:var(--surface);border-right:1px solid var(--border2)}
+.corner{z-index:25;padding:10px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.corner b{font-size:12.5px;color:var(--text2)}.corner span{font-size:12px;color:var(--text3)}
+.months{display:flex;height:26px;border-bottom:1px solid var(--border);background:var(--muted)}
+.months div{font-size:12px;font-weight:600;color:var(--text2);padding:5px 8px;border-right:1px solid var(--border);white-space:nowrap;overflow:hidden;flex:none}
+.days{display:flex;height:44px}
+.day{border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;position:relative;flex:none}
+.day i{font-style:normal;font-size:10.5px;color:var(--text3);font-weight:600}.day b{font-size:13px;font-weight:600}
+.day.we{background:var(--muted)}.day.we i{color:var(--bad);opacity:.75}
+.day.td{background:var(--primary-soft);color:var(--primary)}.day.td i,.day.td b{color:var(--primary);font-weight:700}
+.day.hov{background:var(--primary)!important;color:#fff}.day.hov i,.day.hov b{color:#fff!important;opacity:1!important}
+.day.hov::after{display:none}
+.colhl{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--primary) 10%,transparent);border-left:1px solid color-mix(in srgb,var(--primary) 45%,transparent);border-right:1px solid color-mix(in srgb,var(--primary) 45%,transparent);pointer-events:none;z-index:9;display:none}
+.day.td::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.5px;background:var(--primary)}
+.row{display:flex;border-bottom:1px solid var(--border);height:var(--row-h)}
+.row:hover .apt{background:var(--muted)}
+.apt{z-index:15;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.at{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.an{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ao{font-size:11.5px;font-weight:600;color:var(--text2);background:var(--muted);padding:1px 6px;border-radius:4px;flex:none}
+.am{font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk{position:relative;flex:none;background-image:linear-gradient(to right,transparent calc(var(--dw) - 1px),var(--border) calc(var(--dw) - 1px));background-size:var(--dw) 100%}
+.shade{position:absolute;top:0;bottom:0;background:var(--muted);pointer-events:none}
+.shade.td{background:color-mix(in srgb,var(--primary) 7%,transparent)}
+.now{position:absolute;top:0;bottom:0;width:2px;background:var(--primary);opacity:.5;pointer-events:none;z-index:8}
+.bk{position:absolute;top:7px;bottom:7px;border-radius:7px;border:1px solid color-mix(in srgb,var(--c) 30%,transparent);border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 11%,var(--surface));color:var(--text);padding:0 8px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;z-index:10;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.08);transition:transform .12s,box-shadow .12s}
+.bk:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(15,23,42,.14);z-index:14}
+.bk b{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bk span{font-size:11.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bk.blk{--c:var(--ch-block);background:repeating-linear-gradient(-45deg,var(--hover),var(--hover) 6px,var(--border) 6px,var(--border) 12px)}
+.bk.req{border-style:dashed;border-left-style:solid}
+.bk.conf{outline:2px solid var(--bad);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.bk{transition:none}.bk:hover{transform:none}.busy .dot{animation:none}.drawer{transition:none}}
+
+/* сводка дня */
+.ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cnt2{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px}
+.op{border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
+.op:last-child{margin-bottom:0}
+.ot{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.os{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--text2);margin-top:2px}
+.chn{font-size:12.5px;font-weight:600;white-space:nowrap}
+.empty{color:var(--text3);padding:6px 0;font-size:13.5px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.it{padding:9px 0;border-top:1px solid var(--border);font-size:13.5px;line-height:1.45}.it:first-child{border-top:0;padding-top:0}
+.tg2{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;margin-right:6px;white-space:nowrap}
+.tg2.bad{background:var(--bad-soft);color:var(--bad-ink)}.tg2.warn{background:var(--warn-soft);color:var(--warn-ink)}.tg2.info{background:var(--primary-soft);color:var(--primary)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:12px;color:var(--text2);font-weight:600;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--muted);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tel{color:var(--primary);text-decoration:none}
+
+/* аналитика */
+.mnav{display:inline-flex;align-items:center;gap:8px}
+.mnav h2{margin:0;font-size:18px;font-weight:700;min-width:9em;text-align:center}
+.kd{font-size:12.5px;color:var(--text3);font-weight:500}.up{color:var(--good-ink)!important}.dn{color:var(--bad-ink)!important}
+.fig{position:relative;height:250px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.br{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:5px 0;font-size:13.5px}
+.br .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .t{height:8px;border-radius:999px;background:var(--hover);overflow:hidden}.br .t i{display:block;height:100%;border-radius:999px;background:var(--primary)}
+.br .v{font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* карточка брони */
+.scrim{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:60;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:var(--surface);z-index:61;box-shadow:var(--shadow-lg);transform:translateX(105%);transition:transform .2s;display:flex;flex-direction:column;visibility:hidden}
+.dopen .scrim{display:block}.dopen .drawer{transform:none;visibility:visible}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);gap:10px}
+.dh h3{margin:0;font-size:17px}
+.dl{padding:6px 18px 18px;overflow:auto}
+.dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.dl div span:first-child{color:var(--text2)}.dl div span:last-child{text-align:right;font-weight:600}
+.dl p{color:var(--text2);font-size:13.5px}
+
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ops{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .top{padding:8px 14px;gap:8px;flex-wrap:wrap}.bs{display:none}.top .brand{flex:1 1 0;min-width:0}.top .brand>div:last-child{min-width:0}.top .bt{overflow:hidden;text-overflow:ellipsis}.acts{flex-wrap:nowrap;gap:6px}
+ .pill .pre{display:none}.pill{padding:5px 9px}#refresh{padding:0 12px;min-height:36px}#refresh .rt{display:none}
+ .top .grp{order:3;width:100%;flex-wrap:nowrap;gap:6px}.top .grp.off{display:none}
+ .top .sel{min-height:36px;padding:0 4px;font-size:13.5px;flex:none}.top .dnav{flex:1;min-width:0}
+ .top .dnav button{min-height:36px;padding:0 10px;font-size:13.5px}.top .dnav .lab{min-height:36px;padding:0 8px;font-size:13.5px;flex:1;justify-content:center}
+ .kpis{padding:12px 14px 4px;gap:8px}.kpis.kpis-under{padding:10px 0 0}.kpi{padding:10px 12px}.kv{font-size:19px}
+ main{padding:10px 14px 28px}.note{margin:10px 14px 0}
+ :root{--apt-w:112px;--row-h:54px}.am{display:none}.an{font-size:12.5px;white-space:normal;line-height:1.2}.ao{display:none}
+ .corner span{display:none}
+ .br{grid-template-columns:minmax(0,100px) minmax(0,1fr) auto}
+ .stack thead{display:none}.stack tr{display:grid;padding:8px 12px;border-bottom:1px solid var(--border)}
+ .stack td{display:flow-root;border:0;padding:3px 0 3px 8.5em;text-align:start}
+ .stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--text2);font-size:12.5px}
+ .stack td:empty{display:none}.stack td.first{padding-left:0;font-weight:600}.stack td.first::before{display:none}}
+@media(max-width:360px){.top .dnav button{padding:0 7px}.top .dnav .lab{padding:0 5px}.top .sel{font-size:13px}.top .bt{font-size:15px}.top .logo{width:32px;height:32px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" id="home" href="#" title="На главную: шахматка"><div class="logo">AO</div><div><div class="bt">AlexObserver</div><div class="bs" id="bsub">Брони и загрузка апартаментов</div></div></a>
+  <div class="grp" id="tlCtl">
+    <select class="sel" id="horizon" aria-label="Сколько дней показывать">
+      <option value="14">14 дней</option><option value="30" selected>30 дней</option><option value="60">60 дней</option><option value="90">90 дней</option>
+    </select>
+    <div class="dnav"><button type="button" id="tPrev" aria-label="Раньше">‹</button><button type="button" id="tNow">Сегодня</button><span class="lab tab" id="tLab">—</span><button type="button" id="tNext" aria-label="Позже">›</button></div>
+  </div>
+  <div class="acts">
+    <span class="pill"><span class="dot" id="pdot"></span><span id="ptxt">Загрузка…</span></span>
+    <button type="button" class="btn pri" id="refresh" aria-label="Обновить">↻<span class="rt"> Обновить</span></button>
+  </div>
+</header>
+<div id="notes"></div>
+
+<main>
+  <section class="view on" id="v-timeline" role="tabpanel" aria-label="Шахматка">
+    <div class="card">
+      <div class="tlw"><div class="tg" id="tg"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-today" role="tabpanel" aria-label="Сводка дня">
+    <div class="ops">
+      <div class="card"><div class="ch"><span>Заезды сегодня</span><span class="cnt2" style="background:var(--good-soft);color:var(--good-ink)" id="cIn">0</span></div><div class="cb" id="lIn"></div></div>
+      <div class="card"><div class="ch"><span>Выезды сегодня</span><span class="cnt2" style="background:var(--warn-soft);color:var(--warn-ink)" id="cOut">0</span></div><div class="cb" id="lOut"></div></div>
+      <div class="card"><div class="ch"><span>Проживают сейчас</span><span class="cnt2" style="background:var(--primary-soft);color:var(--primary)" id="cLive">0</span></div><div class="cb" id="lLive"></div></div>
+    </div>
+    <div class="two">
+      <div class="card"><div class="ch"><span>Обратить внимание</span><span class="ks">пересечения, запросы, пустые ночи</span></div><div class="cb" id="attn"></div></div>
+      <div class="card"><div class="ch"><span>Новые брони за неделю</span><span class="ks" id="freshSum"></span></div><div class="cb" id="fresh"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><div class="ch"><span>Ближайшие заезды</span><span class="ks">на 30 дней вперёд</span></div><table class="stack" id="arr"></table></div>
+  </section>
+
+  <section class="view" id="v-analytics" role="tabpanel" aria-label="Аналитика">
+    <div class="bar">
+      <div class="mnav"><button type="button" class="btn" id="mPrev" aria-label="Предыдущий месяц">‹</button><h2 id="mName">—</h2><button type="button" class="btn" id="mNext" aria-label="Следующий месяц">›</button></div>
+      <span class="ks" id="mHint"></span>
+    </div>
+    <div class="kpis" style="padding:0 0 12px" id="mk"></div>
+    <div class="card"><div class="ch"><span>Выручка по месяцам</span><span class="ks">светлые столбики — уже забронированное будущее · нажмите на месяц</span></div><div class="cb"><div class="fig"><svg id="chart" role="img" aria-label="Выручка по месяцам"></svg></div></div></div>
+    <div class="two">
+      <div class="card"><div class="ch"><span>Загрузка по апартаментам</span><span class="ks" id="occLab"></span></div><div class="cb" id="occ"></div></div>
+      <div class="card"><div class="ch"><span>Выручка по каналам</span><span class="ks" id="chLab"></span></div><div class="cb" id="chans"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px"><div class="ch"><span>Апартаменты за месяц</span><span class="ks">выручка делится по ночам</span></div><table class="stack" id="props"></table></div>
+  </section>
+  <section class="kpis kpis-under" aria-label="Главные показатели">
+    <button type="button" class="kpi on" data-go="timeline"><div class="kl"><span>Загрузка на 30 дней</span><span class="kp good" id="k1p">—</span></div><div class="kv tab"><span id="k1">—</span><span class="ks" id="k1s"></span></div></button>
+    <button type="button" class="kpi" data-go="today"><div class="kl"><span>Заезды / выезды сегодня</span><span class="kp" id="k2p">—</span></div><div class="kv tab"><span id="k2">—</span><span class="ks" id="k2s"></span></div></button>
+    <button type="button" class="kpi" data-go="analytics"><div class="kl"><span>Выручка за месяц</span><span class="kp" id="k3p">—</span></div><div class="kv tab"><span id="k3">—</span><span class="ks" id="k3s"></span></div></button>
+    <button type="button" class="kpi" data-go="today" data-to="attn"><div class="kl"><span>Требуют внимания</span><span class="kp" id="k4p">—</span></div><div class="kv tab"><span id="k4">—</span><span class="ks" id="k4s"></span></div></button>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="dh"><h3 id="dTitle">Бронь</h3><button type="button" class="btn" id="dClose" aria-label="Закрыть">✕</button></div>
+  <div class="dl" id="dBody"></div>
+</aside>
+
+<script>window.AO_API = "https://script.google.com/macros/s/AKfycbx1sva4SrwJVuovJzzzhpffpc9AiKLZqce_of9v-icI0PNPQSHaZg_w80XIb50MqZ5f/exec";</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONG = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MS = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const WD = ['вс','пн','вт','ср','чт','пт','сб'];
+const CH = {'Booking.com':'var(--ch-booking)','Airbnb':'var(--ch-airbnb)','Напрямую':'var(--ch-direct)'};
+const chColor = c => CH[c] || 'var(--ch-other)';
+const dn = s => { const [y,m,d] = String(s).slice(0,10).split('-').map(Number); return Date.UTC(y,m-1,d)/864e5; };
+const dd = n => new Date(n*864e5);
+const fmtD = n => { const d = dd(n); return d.getUTCDate() + ' ' + MONG[d.getUTCMonth()]; };
+const fmtS = n => { const d = dd(n); return d.getUTCDate() + ' ' + MS[d.getUTCMonth()]; };
+const fmtW = n => fmtS(n) + ', ' + WD[dd(n).getUTCDay()];
+const now = new Date();
+const TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())/864e5;
+const mStart = (y,m) => Date.UTC(y,m,1)/864e5;
+const plural = (n,a,b,c) => { const t=n%10, h=n%100; return n+' '+(t===1&&h!==11?a:t>=2&&t<=4&&(h<12||h>14)?b:c); };
+const nights = n => n + ' н.';
+const telOf = p => String(p).replace(/[^\d+]/g,'');
+
+let D = null, cur = 'EUR', horizon = 30, off = 0, selY = now.getFullYear(), selM = now.getMonth();
+let loading = false, lastLoad = 0;
+const TL = {dw: 44, start: 0, hov: -1};
+/* в Google Apps Script данные идут через google.script.run, иначе через свой сервер */
+const GAS = (typeof google !== 'undefined' && google.script && google.script.run) || null;
+/* страница на отдельном сайте: данные берёт по адресу скрипта Google без входа в аккаунт (window.AO_API) */
+const API = (!GAS && typeof window.AO_API === 'string' && window.AO_API) || null;
+const SNAP = (() => { try { const el = document.getElementById('snapshot'); return el ? JSON.parse(el.textContent) : null; } catch(e){ return null; } })();
+
+const money = (v, short) => {
+  try { return new Intl.NumberFormat('ru-RU',{style:cur?'currency':'decimal',currency:cur||undefined,maximumFractionDigits:0,notation:short&&Math.abs(v)>=10000?'compact':'standard'}).format(v); }
+  catch(e){ return Math.round(v).toLocaleString('ru-RU') + ' ' + cur; }
+};
+
+function prep(data){
+  cur = data.currency || '';
+  const rooms = data.rooms.map(r => ({...r, units: Math.max(1, r.qty||1)}));
+  const byId = Object.fromEntries(rooms.map(r => [r.id, r]));
+  const bks = data.bookings.filter(b => byId[b.roomId] && b.arrival && b.departure).map(b => ({
+    ...b, a: dn(b.arrival), d: dn(b.departure), room: byId[b.roomId], black: b.status === 'black'
+  })).filter(b => b.d > b.a).sort((x,y) => x.a - y.a);
+  return {rooms, bks};
+}
+
+/* деньги, ночи и загрузка за период [a,b) */
+function stats(a, b, roomId){
+  const rooms = roomId ? D.rooms.filter(r => r.id === roomId) : D.rooms;
+  let cap = 0; rooms.forEach(r => cap += r.units * (b - a));
+  let sold = 0, rev = 0, com = 0, blocked = 0, cnt = 0; const ch = {};
+  for (const k of D.bks){
+    if (roomId && k.roomId !== roomId) continue;
+    const ov = Math.min(k.d, b) - Math.max(k.a, a); if (ov <= 0) continue;
+    if (k.black){ blocked += ov; continue; }
+    const share = ov / (k.d - k.a);
+    sold += ov; rev += k.price * share; com += (k.commission||0) * share;
+    if (k.a >= a && k.a < b) cnt++;
+    const c = k.channel || 'Другое'; ch[c] = (ch[c]||0) + k.price * share;
+  }
+  const avail = Math.max(0, cap - blocked);
+  return {sold, rev, com, cnt, ch, occ: avail ? sold/avail : 0, adr: sold ? rev/sold : 0, avail};
+}
+
+/* пересечения броней в одной квартире */
+function conflicts(){
+  const ids = new Set(), pairs = [];
+  for (const r of D.rooms){
+    if (r.units > 1) continue;
+    const list = D.bks.filter(k => k.roomId === r.id && k.d > TODAY - 1);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++){
+      const x = list[i], y = list[j];
+      if (x.a < y.d && y.a < x.d){ ids.add(x.id); ids.add(y.id); pairs.push([r, x, y]); }
+    }
+  }
+  return {ids, pairs};
+}
+
+function attentionItems(){
+  const H = 30, items = [], {pairs} = conflicts();
+  for (const [r, x, y] of pairs)
+    items.push({o: 0, s: Math.max(x.a, y.a), h: `<span class="tg2 bad">Пересечение</span><b>${esc(r.name)}</b>: ${esc(x.black?'закрыто':x.guest||'бронь')} и ${esc(y.black?'закрыто':y.guest||'бронь')} на одни даты, ${fmtD(Math.max(x.a,y.a))} — ${fmtD(Math.min(x.d,y.d))}. Проверьте в Beds24.`});
+  for (const r of D.rooms){
+    const list = D.bks.filter(k => k.roomId === r.id && k.d > TODAY - 1);
+    for (const k of list) if (k.status === 'request' && k.a >= TODAY && k.a < TODAY + 14)
+      items.push({o: 1, s: k.a, h: `<span class="tg2 warn">Не подтверждена</span><b>${esc(r.name)}</b>: ${esc(k.guest||'гость')}, заезд ${fmtD(k.a)}`});
+    const busy = new Set();
+    for (const k of list) for (let d = Math.max(k.a, TODAY); d < Math.min(k.d, TODAY + H); d++) busy.add(d);
+    let d = TODAY;
+    while (d < TODAY + H){
+      if (busy.has(d)){ d++; continue; }
+      let e = d; while (e < TODAY + H && !busy.has(e)) e++;
+      const stop = e;
+      if (e === TODAY + H){ const nx = list.find(k => k.a >= e); e = nx ? nx.a : null; }
+      const n = e === null ? 0 : e - d;
+      if (e === null || n >= 3) items.push({o: 2, s: d, h: `<span class="tg2 info">Пусто</span><b>${esc(r.name)}</b>: ${e === null
+        ? `свободна с ${fmtD(d)}, дальше броней нет`
+        : `${fmtD(d)} — ${fmtD(e)}, ${plural(n,'ночь','ночи','ночей')} без гостей`}`});
+      d = stop;
+    }
+  }
+  return items.sort((x,y) => x.o - y.o || x.s - y.s);
+}
+
+function renderKPIs(){
+  const s30 = stats(TODAY, TODAY + 30);
+  const total = D.rooms.reduce((s,r) => s + r.units, 0);
+  $('k1').textContent = Math.round(s30.occ*100) + '%';
+  $('k1s').textContent = `${s30.sold} / ${s30.avail} ночей`;
+  $('k1p').textContent = plural(total,'апартамент','апартамента','апартаментов');
+  const ins = D.bks.filter(k => !k.black && k.a === TODAY).length, outs = D.bks.filter(k => !k.black && k.d === TODAY).length;
+  const live = D.bks.filter(k => !k.black && k.a <= TODAY && k.d > TODAY).length;
+  $('k2').innerHTML = `${ins} <span class="ks">/</span> ${outs}`;
+  $('k2s').textContent = 'проживают: ' + live;
+  $('k2p').textContent = fmtS(TODAY);
+  const ms = stats(mStart(now.getFullYear(), now.getMonth()), mStart(now.getFullYear(), now.getMonth()+1));
+  $('k3').textContent = money(ms.rev);
+  $('k3s').textContent = MON[now.getMonth()];
+  $('k3p').textContent = 'ночь ' + money(ms.adr);
+  const at = attentionItems(), hard = at.filter(i => i.o < 2).length, empty = at.length - hard;
+  $('k4').textContent = hard;
+  $('k4s').textContent = empty ? 'пустых окон: ' + empty : 'пустых окон нет';
+  $('k4p').textContent = hard ? 'Проверить' : 'Ок';
+  $('k4p').className = 'kp ' + (hard ? 'bad' : 'good');
+}
+
+function renderTimeline(){
+  const narrow = innerWidth < 600;
+  const dw = horizon > 60 ? (narrow ? 22 : 26) : horizon > 30 ? (narrow ? 28 : 34) : (narrow ? 38 : 44);
+  const start = TODAY - 2 + off, end = start + horizon, W = horizon * dw;
+  TL.dw = dw; TL.start = start; TL.hov = -1;
+  $('tLab').textContent = fmtS(start) + ' — ' + fmtS(end - 1);
+  $('tNow').disabled = off === 0;
+  const {ids} = conflicts();
+  let months = '', i = 0;
+  while (i < horizon){
+    const m = dd(start + i).getUTCMonth(), y = dd(start + i).getUTCFullYear();
+    let j = i; while (j < horizon && dd(start + j).getUTCMonth() === m) j++;
+    months += `<div style="width:${(j-i)*dw}px">${(j-i)*dw > 70 ? MON[m] + ' ' + y : ''}</div>`; i = j;
+  }
+  let days = '', shades = '';
+  for (let k = 0; k < horizon; k++){
+    const n = start + k, d = dd(n), we = d.getUTCDay() === 0 || d.getUTCDay() === 6, td = n === TODAY;
+    days += `<div class="day ${we?'we':''} ${td?'td':''}" style="width:${dw}px">${dw >= 30 ? `<i>${WD[d.getUTCDay()]}</i>` : ''}<b>${d.getUTCDate()}</b></div>`;
+    if (we || td) shades += `<div class="shade ${td?'td':''}" style="left:${k*dw}px;width:${dw}px"></div>`;
+  }
+  const nowLine = TODAY >= start && TODAY < end ? `<div class="now" style="left:${(TODAY - start + 0.5)*dw - 1}px"></div>` : '';
+  let html = `<div class="th"><div class="corner"><b>Апартаменты (${D.rooms.length})</b><span>загрузка за период</span></div>
+    <div><div class="months">${months}</div><div class="days">${days}</div></div></div>`;
+  for (const r of D.rooms){
+    const s = stats(start, end, r.id);
+    const live = D.bks.find(k => k.roomId === r.id && !k.black && k.a <= TODAY && k.d > TODAY);
+    const nx = D.bks.find(k => k.roomId === r.id && !k.black && k.a > TODAY);
+    const meta = live ? 'занята до ' + fmtS(live.d) : nx ? 'свободна до ' + fmtS(nx.a) : 'свободна';
+    let bars = '';
+    for (const k of D.bks){
+      if (k.roomId !== r.id || k.d <= start || k.a >= end) continue;
+      const l = Math.max(k.a + 0.5, start), rr = Math.min(k.d + 0.5, end), w = (rr - l) * dw - 3;
+      const name = k.black ? 'Закрыто' : (k.guest || 'Бронь');
+      const sub = nights(k.d - k.a) + (!k.black && k.price ? ' · ' + money(k.price) : '');
+      bars += `<button type="button" class="bk ${k.black?'blk':''} ${k.status==='request'?'req':''} ${ids.has(k.id)?'conf':''}" data-id="${esc(k.id)}" style="--c:${chColor(k.channel)};left:${(l-start)*dw + 1}px;width:${Math.max(w, 6)}px" title="${esc(name)}">${w > 34 ? `<b>${esc(name)}</b>` : ''}${w > 80 && !narrow ? `<span>${esc(sub)}</span>` : ''}</button>`;
+    }
+    html += `<div class="row"><div class="apt"><div class="at"><span class="an">${esc(r.name)}</span><span class="ao">${Math.round(s.occ*100)}%</span></div><div class="am">${esc(meta)}</div></div>
+      <div class="trk" style="width:${W}px;--dw:${dw}px">${shades}${nowLine}${bars}</div></div>`;
+  }
+  $('tg').innerHTML = html + '<div class="colhl" id="colhl"></div>';
+}
+
+function op(k, extra){
+  const n = k.d - k.a;
+  return `<div class="op"><div class="ot"><span>${esc(k.guest||'Гость')}</span><span class="chn" style="color:${chColor(k.channel)}">${esc(k.channel||'')}</span></div>
+    <div class="os"><span>${esc(k.room.name)}</span><span class="tab">${k.price ? money(k.price) : ''}</span></div>
+    <div class="os"><span>${fmtS(k.a)} → ${fmtS(k.d)} (${nights(n)})</span><span>${extra || ''}</span></div></div>`;
+}
+
+function renderToday(){
+  const ins = D.bks.filter(k => !k.black && k.a === TODAY);
+  const outs = D.bks.filter(k => !k.black && k.d === TODAY);
+  const live = D.bks.filter(k => !k.black && k.a <= TODAY && k.d > TODAY).sort((x,y) => x.d - y.d);
+  $('cIn').textContent = ins.length; $('cOut').textContent = outs.length; $('cLive').textContent = live.length;
+  const guests = k => plural((k.adults||0) + (k.children||0),'гость','гостя','гостей');
+  $('lIn').innerHTML = ins.length ? ins.map(k => op(k, guests(k))).join('') : '<div class="empty">Сегодня заездов нет</div>';
+  $('lOut').innerHTML = outs.length ? outs.map(k => op(k, 'нужна уборка')).join('') : '<div class="empty">Сегодня выездов нет</div>';
+  $('lLive').innerHTML = live.length ? live.map(k => op(k, 'выезд ' + fmtS(k.d))).join('') : '<div class="empty">Сейчас никто не живёт</div>';
+  const at = attentionItems();
+  $('attn').innerHTML = at.length ? at.map(i => `<div class="it">${i.h}</div>`).join('') : '<div class="empty">Всё спокойно: пересечений, запросов и пустых окон нет.</div>';
+  const fresh = D.bks.filter(k => !k.black && k.booked && dn(k.booked) >= TODAY - 7).sort((x,y) => dn(y.booked) - dn(x.booked) || y.id - x.id);
+  $('freshSum').textContent = fresh.length ? plural(fresh.length,'бронь','брони','броней') + ' на ' + money(fresh.reduce((s,k) => s + k.price, 0)) : '';
+  $('fresh').innerHTML = fresh.length ? fresh.map(k => op(k, 'забронировано ' + (dn(k.booked) === TODAY ? 'сегодня' : fmtS(dn(k.booked))))).join('') : '<div class="empty">За 7 дней новых броней нет</div>';
+  const list = D.bks.filter(k => !k.black && k.a >= TODAY && k.a < TODAY + 30);
+  const anyTel = list.some(k => k.phone);
+  $('arr').innerHTML = list.length ? `<thead><tr><th>Заезд</th><th>Апартамент</th><th>Гость</th><th class="num">Ночей</th><th class="num">Сумма</th><th>Канал</th>${anyTel?'<th>Телефон</th>':''}</tr></thead><tbody>` +
+    list.map(k => `<tr><td class="first">${fmtW(k.a)}${k.a===TODAY?' · сегодня':''}</td><td>${esc(k.room.name)}</td><td>${esc(k.guest||'—')}${k.status==='request'?' <span class="ks">(запрос)</span>':''}</td>
+      <td class="num">${k.d-k.a}</td><td class="num">${money(k.price)}</td><td><span class="chn" style="color:${chColor(k.channel)}">${esc(k.channel||'—')}</span></td>
+      ${anyTel ? `<td>${k.phone ? `<a class="tel" target="_top" href="tel:${esc(telOf(k.phone))}">${esc(k.phone)}</a>` : ''}</td>` : ''}</tr>`).join('') + '</tbody>'
+    : '<tbody><tr><td class="empty">Заездов в ближайшие 30 дней нет</td></tr></tbody>';
+  labelStack();
+}
+
+function delta(v, p, isPct){
+  if (!p) return '<div class="kd">нет данных за прошлый месяц</div>';
+  const s = Math.round(isPct ? (v - p) * 100 : (v - p) / p * 100);
+  return `<div class="kd ${s>0?'up':s<0?'dn':''}">${s>0?'+':''}${s}${isPct?' п.п.':'%'} к прошлому месяцу</div>`;
+}
+
+function renderMonth(){
+  const a = mStart(selY, selM), b = mStart(selY, selM+1), pa = mStart(selY, selM-1);
+  const s = stats(a, b), p = stats(pa, a);
+  $('mName').textContent = MON[selM][0].toUpperCase() + MON[selM].slice(1) + ' ' + selY;
+  $('mHint').textContent = b <= TODAY ? 'месяц прошёл' : a > TODAY ? 'будущий месяц: то, что уже забронировано' : 'текущий месяц: прошедшие дни и уже забронированные';
+  $('mk').innerHTML = `
+    <div class="kpi" style="cursor:default"><div class="kl"><span>Выручка</span>${s.com?`<span class="kp">комиссии ${money(s.com)}</span>`:''}</div><div class="kv tab">${money(s.rev)}</div>${delta(s.rev, p.rev)}</div>
+    <div class="kpi" style="cursor:default"><div class="kl"><span>Загрузка</span></div><div class="kv tab">${Math.round(s.occ*100)}%<span class="ks">${s.sold} / ${s.avail} ночей</span></div>${delta(s.occ, p.occ, true)}</div>
+    <div class="kpi" style="cursor:default"><div class="kl"><span>Средняя цена ночи</span></div><div class="kv tab">${money(s.adr)}</div>${delta(s.adr, p.adr)}</div>
+    <div class="kpi" style="cursor:default"><div class="kl"><span>Заездов</span></div><div class="kv tab">${s.cnt}</div><div class="kd">${s.cnt ? 'в среднем ' + plural(Math.round(s.sold / s.cnt),'ночь','ночи','ночей') : '&nbsp;'}</div></div>`;
+  $('occLab').textContent = $('chLab').textContent = MON[selM] + ' ' + selY;
+  const rows = D.rooms.map(r => ({r, s: stats(a, b, r.id)})).sort((x,y) => y.s.occ - x.s.occ);
+  $('occ').innerHTML = rows.map(x => `<div class="br"><span class="n">${esc(x.r.name)}</span><span class="t"><i style="width:${Math.round(x.s.occ*100)}%"></i></span><span class="v">${Math.round(x.s.occ*100)}%</span></div>`).join('');
+  const tot = Object.values(s.ch).reduce((q,v) => q+v, 0);
+  const ch = Object.entries(s.ch).sort((x,y) => y[1]-x[1]);
+  $('chans').innerHTML = ch.length ? ch.map(([c,v]) => `<div class="br"><span class="n"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${chColor(c)};margin-right:8px"></i>${esc(c)}</span><span class="t"><i style="width:${v/tot*100}%;background:${chColor(c)}"></i></span><span class="v">${money(v)} · ${Math.round(v/tot*100)}%</span></div>`).join('') : '<div class="empty">В этом месяце броней нет</div>';
+  rows.sort((x,y) => y.s.rev - x.s.rev);
+  $('props').innerHTML = '<thead><tr><th>Апартамент</th><th class="num">Загрузка</th><th class="num">Ночей</th><th class="num">Выручка</th><th class="num">Цена ночи</th></tr></thead><tbody>' +
+    rows.map(x => `<tr><td class="first">${esc(x.r.name)}</td><td class="num">${Math.round(x.s.occ*100)}%</td><td class="num">${x.s.sold} из ${x.s.avail}</td><td class="num">${money(x.s.rev)}</td><td class="num">${x.s.sold?money(x.s.adr):'—'}</td></tr>`).join('') + '</tbody>';
+  labelStack(); drawChart();
+}
+
+const chartEl = $('chart');
+function drawChart(){
+  if (!D) return;
+  const W = chartEl.clientWidth, H = chartEl.clientHeight; if (!W) return;
+  const ms = []; for (let i = -12; i <= 5; i++){ const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() + i, 1)); ms.push({y:d.getUTCFullYear(), m:d.getUTCMonth(), i}); }
+  ms.forEach(o => o.v = stats(mStart(o.y,o.m), mStart(o.y,o.m+1)).rev);
+  const max = Math.max(1, ...ms.map(o => o.v)), padB = 24, padT = 22, bw = W / ms.length, narrow = W < 560;
+  let s = `<line x1="0" x2="${W}" y1="${H-padB+.5}" y2="${H-padB+.5}" stroke="var(--border)"/>`;
+  ms.forEach((o, j) => {
+    const h = (H - padB - padT) * o.v / max, x = j*bw + bw*0.16, w = bw*0.68, y = H - padB - h;
+    const sel = o.y === selY && o.m === selM, fut = o.i > 0;
+    const fill = sel ? 'var(--primary)' : fut ? 'color-mix(in srgb,var(--primary) 18%,var(--surface))' : 'color-mix(in srgb,var(--primary) 45%,var(--surface))';
+    s += `<g data-y="${o.y}" data-m="${o.m}" style="cursor:pointer"><rect x="${j*bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${Math.max(h,1)}" rx="4" fill="${fill}" ${fut&&!sel?'stroke="var(--primary)" stroke-opacity=".45" stroke-dasharray="3 3"':''}/>`;
+    if (!narrow || sel) s += `<text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text2)">${o.v?money(o.v,true):''}</text>`;
+    if (!narrow || j%2===0 || sel) s += `<text x="${x+w/2}" y="${H-7}" text-anchor="middle" font-size="11.5" fill="${sel?'var(--primary)':'var(--text3)'}" font-weight="${sel?700:500}">${MS[o.m]}${o.m===0?' ’'+String(o.y).slice(2):''}</text>`;
+    s += '</g>';
+  });
+  chartEl.innerHTML = s;
+}
+const chartObs = new ResizeObserver(drawChart); chartObs.observe(chartEl);
+chartEl.addEventListener('click', e => { const g = e.target.closest('g[data-y]'); if (!g) return; selY = +g.dataset.y; selM = +g.dataset.m; renderMonth(); });
+
+/* подписи ячеек для телефона, где таблица складывается в карточки */
+function labelStack(){
+  for (const t of document.querySelectorAll('table.stack')){
+    const hd = t.tHead ? [...t.tHead.rows[0].cells].map(c => c.textContent) : [];
+    for (const r of t.tBodies[0]?.rows || []) [...r.cells].forEach((c, i) => c.dataset.l = hd[i] || '');
+  }
+}
+
+function openDrawer(id){
+  const k = D.bks.find(x => String(x.id) === String(id)); if (!k) return;
+  const n = k.d - k.a;
+  $('dTitle').textContent = k.black ? 'Закрыто: ' + k.room.name : (k.guest || 'Гость');
+  const rows = k.black ? [['Апартамент', k.room.name], ['Даты', fmtD(k.a) + ' — ' + fmtD(k.d)], ['Ночей', n]] : [
+    ['Апартамент', k.room.name], ['Заезд', fmtW(k.a)], ['Выезд', fmtW(k.d)], ['Ночей', n],
+    ['Гостей', (k.adults||0) + (k.children ? ' + детей ' + k.children : '')], ['Сумма', money(k.price)],
+    ['Цена ночи', k.price ? money(k.price / n) : '—'], ['Комиссия канала', k.commission ? money(k.commission) : '—'],
+    ['Канал', k.channel || '—'], ['Статус', k.status === 'request' ? 'запрос, не подтверждена' : 'подтверждена'],
+    ['Забронировано', k.booked ? fmtD(dn(k.booked)) + (dd(dn(k.booked)).getUTCFullYear() !== now.getFullYear() ? ' ' + dd(dn(k.booked)).getUTCFullYear() : '') : '—'], ['Номер в Beds24', k.id]];
+  $('dBody').innerHTML = rows.map(([a,b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('') +
+    (k.phone ? `<div><span>Телефон</span><span><a class="tel" target="_top" href="tel:${esc(telOf(k.phone))}">${esc(k.phone)}</a></span></div>` : '') +
+    (k.notes ? `<p>${esc(k.notes)}</p>` : '');
+  document.body.classList.add('dopen'); $('dClose').focus();
+}
+const closeDrawer = () => document.body.classList.remove('dopen');
+
+function show(v){
+  const k = document.querySelectorAll('.kpi[data-go]');
+  const pick = [...k].find(b => b === show.from) || [...k].find(b => b.dataset.go === v);
+  for (const b of k) { b.classList.toggle('on', b === pick); b.setAttribute('aria-pressed', String(b === pick)); }
+  $('tlCtl').classList.toggle('off', v !== 'timeline');
+  for (const s of document.querySelectorAll('.view')) s.classList.toggle('on', s.id === 'v-' + v);
+  if (v === 'analytics') drawChart();
+  const to = pick && pick.dataset.to && $(pick.dataset.to);
+  if (to) { const top = to.closest('.card').getBoundingClientRect().top + scrollY - document.querySelector('.top').offsetHeight - 12; scrollTo({top, behavior: 'smooth'}); }
+  else scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function renderAll(){ renderKPIs(); renderTimeline(); renderToday(); renderMonth(); }
+
+function setNotes(err){
+  let h = '';
+  if (D && D.demo) h += '<div class="note">Сейчас показаны выдуманные данные для примера.</div>';
+  if (err) h += `<div class="note err">${esc(err)}</div>`;
+  $('notes').innerHTML = h;
+}
+
+function accept(j){
+  D = {...prep(j), demo: j.demo}; lastLoad = Date.now();
+  const when = new Date(j.updated).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  $('ptxt').innerHTML = '<span class="pre">' + (SNAP ? 'Снимок Beds24 · ' : 'Beds24 · ') + '</span>' + esc(when);
+  $('pdot').className = 'dot' + (SNAP ? ' snap' : '');
+  $('bsub').textContent = plural(D.rooms.reduce((s,x) => s + x.units, 0),'апартамент','апартамента','апартаментов') + ' · брони из Beds24';
+  setNotes(''); renderAll();
+}
+
+async function load(force){
+  if (SNAP || loading) return;
+  loading = true; document.body.classList.add('busy');
+  $('refresh').innerHTML = '↻<span class="rt"> Обновляю…</span>';
+  try {
+    let j;
+    if (GAS){
+      j = await new Promise((ok, fail) => GAS.withSuccessHandler(t => ok(JSON.parse(t)))
+        .withFailureHandler(e => fail(new Error((e && e.message) || String(e)))).getData(!!force));
+    } else if (API){
+      const r = await fetch(API + '?api=1' + (force ? '&force=1' : ''), {cache:'no-store', credentials:'omit', redirect:'follow'});
+      j = await r.json().catch(() => ({error:'Google ответил непонятно'}));
+      if (!r.ok || j.error) throw new Error(j.error || ('Ошибка ' + r.status));
+    } else {
+      const r = await fetch('api/data' + (force ? '?force=1' : ''), {cache:'no-store'});
+      j = await r.json().catch(() => ({error:'Сервер ответил непонятно'}));
+      if (!r.ok || j.error) throw new Error(j.error || ('Ошибка ' + r.status));
+    }
+    accept(j);
+  } catch(e){
+    setNotes('Не получилось обновить: ' + e.message + (D ? ' Показаны прошлые данные.' : ''));
+    $('pdot').className = 'dot err'; if (!D) $('ptxt').textContent = 'Нет данных';
+  } finally {
+    loading = false; document.body.classList.remove('busy');
+    $('refresh').innerHTML = '↻<span class="rt"> Обновить</span>';
+  }
+}
+
+$('home').addEventListener('click', e => { e.preventDefault(); show('timeline'); });
+for (const k of document.querySelectorAll('.kpi[data-go]')) k.addEventListener('click', () => { show.from = k; show(k.dataset.go); show.from = null; });
+$('refresh').addEventListener('click', () => load(true));
+$('horizon').addEventListener('change', e => { horizon = +e.target.value; off = 0; if (D) renderTimeline(); });
+const step = () => horizon >= 60 ? 30 : horizon >= 30 ? 14 : 7;
+$('tPrev').addEventListener('click', () => { off -= step(); if (D) renderTimeline(); });
+$('tNext').addEventListener('click', () => { off += step(); if (D) renderTimeline(); });
+$('tNow').addEventListener('click', () => { off = 0; if (D) renderTimeline(); });
+/* подсветка дня под курсором */
+function hoverDay(idx){
+  if (idx === TL.hov) return;
+  const days = document.querySelectorAll('#tg .day');
+  if (TL.hov >= 0 && days[TL.hov]) days[TL.hov].classList.remove('hov');
+  const hl = $('colhl'); TL.hov = idx;
+  if (idx < 0 || !days[idx] || !hl){ if (hl) hl.style.display = 'none'; return; }
+  days[idx].classList.add('hov');
+  const tg = $('tg').getBoundingClientRect(), dr = days[idx].getBoundingClientRect();
+  hl.style.left = (dr.left - tg.left) + 'px'; hl.style.width = TL.dw + 'px'; hl.style.display = 'block';
+}
+$('tg').addEventListener('mousemove', e => {
+  const row = $('tg').querySelector('.days'); if (!row) return;
+  const x = e.clientX - row.getBoundingClientRect().left;
+  const onApt = e.target.closest('.apt,.corner');
+  const idx = onApt || x < 0 ? -1 : Math.floor(x / TL.dw);
+  hoverDay(idx >= 0 && idx < horizon ? idx : -1);
+});
+$('tg').addEventListener('mouseleave', () => hoverDay(-1));
+$('tg').addEventListener('click', e => { const b = e.target.closest('.bk'); if (b) openDrawer(b.dataset.id); });
+$('scrim').addEventListener('click', closeDrawer); $('dClose').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+$('mPrev').addEventListener('click', () => { if (--selM < 0){ selM = 11; selY--; } if (D) renderMonth(); });
+$('mNext').addEventListener('click', () => { if (++selM > 11){ selM = 0; selY++; } if (D) renderMonth(); });
+let lastW = innerWidth;
+const winObs = new ResizeObserver(() => { if (D && (innerWidth < 600) !== (lastW < 600)) renderTimeline(); lastW = innerWidth; });
+winObs.observe(document.body);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !SNAP && Date.now() - lastLoad > 10*60*1000) load(true); });
+if (SNAP){ $('refresh').hidden = true; accept(SNAP); }
+else load(false);
+}
+</script>
+</body>
+</html>
