@@ -183,7 +183,7 @@ tr:last-child td{border-bottom:0}
   <a class="brand" id="home" href="#" title="На главную: шахматка"><div class="logo">AO</div><div><div class="bt">AlexObserver</div><div class="bs" id="bsub">Брони и загрузка апартаментов</div></div></a>
   <div class="grp" id="tlCtl">
     <select class="sel" id="horizon" aria-label="Сколько дней показывать">
-      <option value="14">14 дней</option><option value="30" selected>30 дней</option><option value="60">60 дней</option><option value="90">90 дней</option>
+      <option value="14">14 дней</option><option value="30">30 дней</option><option value="60" selected>60 дней</option><option value="90">90 дней</option>
     </select>
     <div class="dnav"><button type="button" id="tPrev" aria-label="Раньше">‹</button><button type="button" id="tNow">Сегодня</button><span class="lab tab" id="tLab">—</span><button type="button" id="tNext" aria-label="Позже">›</button></div>
   </div>
@@ -264,7 +264,7 @@ const plural = (n,a,b,c) => { const t=n%10, h=n%100; return n+' '+(t===1&&h!==11
 const nights = n => n + ' н.';
 const telOf = p => String(p).replace(/[^\d+]/g,'');
 
-let D = null, cur = 'EUR', horizon = 30, off = 0, selY = now.getFullYear(), selM = now.getMonth();
+let D = null, cur = 'EUR', horizon = 60, off = 0, selY = now.getFullYear(), selM = now.getMonth();
 let loading = false, lastLoad = 0;
 const TL = {dw: 44, start: 0, hov: -1};
 /* в Google Apps Script данные идут через google.script.run, иначе через свой сервер */
